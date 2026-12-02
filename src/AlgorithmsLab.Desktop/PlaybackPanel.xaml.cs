@@ -37,6 +37,7 @@ public partial class PlaybackPanel : UserControl
     public void SetCompact(bool compact)
     {
         SurfaceBorder.Padding = compact ? new Thickness(12) : new Thickness(18);
+        LogHost.Height = compact ? 248 : 324;
     }
 
     public void ClearHistory()

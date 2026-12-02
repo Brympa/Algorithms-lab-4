@@ -44,7 +44,7 @@
             <StackPanel>
                 <Border x:Name="TapeCard" Style="{StaticResource Surface}" Margin="0,0,0,12">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,10">
+                        <DockPanel Margin="0,0,0,10" MinHeight="28">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock x:Name="WindowCaption" VerticalAlignment="Center"
                                            Style="{StaticResource MutedText}" FontFamily="Consolas" FontSize="11.5" Margin="0,0,12,0" />
@@ -184,7 +184,7 @@
                             </ScrollViewer>
                         </StackPanel>
 
-                        <Border Background="{DynamicResource AccentPanel}" CornerRadius="7" Padding="11,8">
+                        <Border Background="{DynamicResource AccentPanel}" CornerRadius="7" Padding="11,8" MinHeight="70">
                             <StackPanel>
                                 <TextBlock x:Name="Stage" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="13" />
                                 <TextBlock x:Name="Explanation" Margin="0,3,0,0" />

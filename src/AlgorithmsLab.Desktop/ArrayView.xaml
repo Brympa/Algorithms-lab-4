@@ -59,6 +59,18 @@
                         <local:SortChart x:Name="Chart" Margin="7,6"
                                          AutomationProperties.Name="Диаграмма значений массива" />
                     </Grid>
+                    <StackPanel x:Name="HeapTreePanel" Visibility="Collapsed" Margin="0,2,0,10">
+                        <DockPanel Margin="0,0,0,6">
+                            <TextBlock x:Name="HeapTreeInfo" DockPanel.Dock="Right" FontFamily="Consolas" FontSize="11.5"
+                                       Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                            <TextBlock Text="Бинарное дерево кучи" Style="{StaticResource Label}" Margin="0" />
+                        </DockPanel>
+                        <Grid x:Name="HeapTreeHost" Height="250">
+                            <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="7" />
+                            <local:HeapTreeChart x:Name="HeapTree" Margin="7,6"
+                                                 AutomationProperties.Name="Бинарное дерево кучи" />
+                        </Grid>
+                    </StackPanel>
                     <WrapPanel Margin="0,2,0,16">
                         <StackPanel Orientation="Horizontal" Margin="0,0,15,4">
                             <Ellipse Width="8" Height="8" Fill="{DynamicResource Bar}" Margin="0,0,5,0" VerticalAlignment="Center" />
@@ -81,7 +93,7 @@
                             <TextBlock Text="Вне диапазона" Style="{StaticResource MutedText}" FontSize="11" />
                         </StackPanel>
                     </WrapPanel>
-                    <Border Background="{DynamicResource AccentPanel}" CornerRadius="7" Padding="12,10">
+                    <Border Background="{DynamicResource AccentPanel}" CornerRadius="7" Padding="12,10" MinHeight="74">
                         <StackPanel>
                             <TextBlock x:Name="Stage" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="13" />
                             <TextBlock x:Name="Explanation" Margin="0,4,0,0" />

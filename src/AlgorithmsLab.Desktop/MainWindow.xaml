@@ -75,7 +75,7 @@
             </DockPanel>
         </Border>
 
-        <ScrollViewer Grid.Row="1" Grid.Column="1" x:Name="WorkspaceScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Grid.Row="1" Grid.Column="1" x:Name="WorkspaceScroll" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
             <Grid x:Name="WorkspaceContent" Margin="14,12,14,16" MaxWidth="1430">
                 <local:ArrayView x:Name="Arrays" />
                 <local:ExternalView x:Name="Tables" Visibility="Collapsed" />

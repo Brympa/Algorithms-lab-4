@@ -11,6 +11,7 @@ public partial class ArrayView : UserControl
     private const int MaximumGenerated = 256;
     private const int MaximumLength = MaximumGenerated;
     private readonly ArraySorting sorting = new();
+    private bool isCompact;
 
     private readonly MethodChoice[] choices =
     [
@@ -31,6 +32,8 @@ public partial class ArrayView : UserControl
         Method.SelectedIndex = 0;
     }
 
+    private bool IsHeapSortSelected => Method?.SelectedItem is MethodChoice { Algorithm: HeapSort };
+
     private void SelectMethod(object sender, SelectionChangedEventArgs e)
     {
         if (Method.SelectedItem is not MethodChoice choice)
@@ -40,8 +43,22 @@ public partial class ArrayView : UserControl
         Complexity.Text = choice.Complexity;
         Stage.Text = "Как это работает";
         Explanation.Text = choice.Explanation;
+        UpdateHeapTreeLayout();
         Playback?.ClearHistory();
         UpdatePreview();
+    }
+
+    private void UpdateHeapTreeLayout()
+    {
+        if (HeapTreePanel is null || ChartHost is null || HeapTreeHost is null)
+            return;
+
+        var showTree = IsHeapSortSelected;
+        HeapTreePanel.Visibility = showTree ? Visibility.Visible : Visibility.Collapsed;
+        ChartHost.Height = isCompact
+            ? (showTree ? 180 : 220)
+            : (showTree ? 235 : 325);
+        HeapTreeHost.Height = isCompact ? 205 : 250;
     }
 
     private void PreviewNumbers(object sender, TextChangedEventArgs e)
@@ -59,7 +76,15 @@ public partial class ArrayView : UserControl
         {
             var values = ArraySorting.Parse(Numbers.Text);
             if (values.Length <= MaximumLength)
-                Chart.Draw(values, new(StepKind.Start, ""));
+            {
+                var startStep = new SortStep(StepKind.Start, "");
+                Chart.Draw(values, startStep);
+                if (IsHeapSortSelected && HeapTree is not null)
+                {
+                    HeapTree.Draw(values, startStep);
+                    HeapTreeInfo.Text = HeapTree.SummaryText;
+                }
+            }
         }
         catch (FormatException)
         {
@@ -95,6 +120,7 @@ public partial class ArrayView : UserControl
         }
 
         var choice = (MethodChoice)Method.SelectedItem;
+        var showTree = choice.Algorithm is HeapSort;
         Inputs.IsEnabled = false;
         try
         {
@@ -120,6 +146,11 @@ public partial class ArrayView : UserControl
                         return animMs =>
                         {
                             Chart.Draw(snapshot, step, animMs, lower, upper);
+                            if (showTree)
+                            {
+                                HeapTree.Draw(snapshot, step, animMs, lower, upper);
+                                HeapTreeInfo.Text = HeapTree.SummaryText;
+                            }
                             Stage.Text = stageText;
                             Explanation.Text = step.Message;
                         };
@@ -135,6 +166,7 @@ public partial class ArrayView : UserControl
 
     public void SetCompact(bool compact)
     {
+        isCompact = compact;
         TitleText.FontSize = compact ? 22 : 36;
         TitleText.LineHeight = compact ? 28 : 44;
         SubtitleText.FontSize = compact ? 12.5 : 14;
@@ -142,7 +174,7 @@ public partial class ArrayView : UserControl
         InputsCard.Padding = compact ? new Thickness(12) : new Thickness(18);
         InputsCard.Margin = compact ? new Thickness(0, 0, 0, 10) : new Thickness(0, 0, 0, 16);
         ChartCard.Padding = compact ? new Thickness(12) : new Thickness(18);
-        ChartHost.Height = compact ? 220 : 325;
+        UpdateHeapTreeLayout();
         SplitGapColumn.Width = new GridLength(compact ? 10 : 15);
         PlaybackColumn.Width = new GridLength(compact ? 238 : 292);
         Playback.SetCompact(compact);
@@ -187,7 +219,11 @@ public partial class ArrayView : UserControl
         }
     }
 
-    public void RefreshTheme() => Chart.InvalidateVisual();
+    public void RefreshTheme()
+    {
+        Chart.InvalidateVisual();
+        HeapTree.InvalidateVisual();
+    }
     public Task CloseAsync() => Playback.CloseAsync();
 
     private sealed record MethodChoice(string Menu, string Title, string Complexity, string Explanation, IComparisonSort Algorithm)

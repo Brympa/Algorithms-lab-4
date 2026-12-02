@@ -105,47 +105,49 @@
                             </Border>
                         </StackPanel>
                     </DockPanel>
-                    <TextBlock Text="{Binding EmptyText}" FontSize="12">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsEmpty}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <ScrollViewer VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto"
-                                  PreviewMouseWheel="TapeScroll_PreviewMouseWheel">
-                        <ItemsControl ItemsSource="{Binding Runs}" Padding="0,0,0,2">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{DynamicResource RunBg}" BorderBrush="{DynamicResource Border}"
-                                            BorderThickness="1" CornerRadius="6" Padding="6,4,4,2" Margin="0,0,7,3">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Label}" FontFamily="Consolas" FontSize="10.5"
-                                                       FontWeight="SemiBold" Foreground="{DynamicResource Subtle}"
-                                                       VerticalAlignment="Center" Margin="0,0,6,2" />
-                                            <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource TapeItemTemplate}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <StackPanel Orientation="Horizontal" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+                    <Grid MinHeight="42">
+                        <TextBlock Text="{Binding EmptyText}" FontSize="12" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsEmpty}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ScrollViewer VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto"
+                                      PreviewMouseWheel="TapeScroll_PreviewMouseWheel">
+                            <ItemsControl ItemsSource="{Binding Runs}" Padding="0,0,0,2">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource RunBg}" BorderBrush="{DynamicResource Border}"
+                                                BorderThickness="1" CornerRadius="6" Padding="6,4,4,2" Margin="0,0,7,3">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Label}" FontFamily="Consolas" FontSize="10.5"
+                                                           FontWeight="SemiBold" Foreground="{DynamicResource Subtle}"
+                                                           VerticalAlignment="Center" Margin="0,0,6,2" />
+                                                <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource TapeItemTemplate}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
                 </StackPanel>
             </Border>
         </DataTemplate>
@@ -346,7 +348,7 @@
                     <TextBlock x:Name="OutputSectionTitle" Text="Временные ленты" Style="{StaticResource Label}" />
                     <ItemsControl x:Name="OutputTapeList" ItemTemplate="{StaticResource CompactTapeStripTemplate}" />
 
-                    <Border Background="{DynamicResource AccentPanel}" CornerRadius="7" Padding="11,8" Margin="0,4,0,12">
+                    <Border Background="{DynamicResource AccentPanel}" CornerRadius="7" Padding="11,8" Margin="0,4,0,12" MinHeight="70">
                         <StackPanel>
                             <TextBlock x:Name="Stage" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="13" Text="Готовность" />
                             <TextBlock x:Name="Explanation" Margin="0,3,0,0" Text="Загрузите таблицу и выберите ключевой столбец." />
