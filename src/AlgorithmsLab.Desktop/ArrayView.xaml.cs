@@ -40,10 +40,15 @@ public partial class ArrayView : UserControl
         Complexity.Text = choice.Complexity;
         Stage.Text = "Как это работает";
         Explanation.Text = choice.Explanation;
+        Playback?.ClearHistory();
         UpdatePreview();
     }
 
-    private void PreviewNumbers(object sender, TextChangedEventArgs e) => UpdatePreview();
+    private void PreviewNumbers(object sender, TextChangedEventArgs e)
+    {
+        Playback?.ClearHistory();
+        UpdatePreview();
+    }
 
     private void UpdatePreview()
     {
@@ -93,17 +98,92 @@ public partial class ArrayView : UserControl
         Inputs.IsEnabled = false;
         try
         {
-            await Playback.RunAsync((report, token) => sorting.Run(input, choice.Algorithm, (step, values) =>
-                report(step, () =>
+            await Playback.RunAsync((report, token) =>
+            {
+                var stage = choice.Title;
+                var rangeLower = 0;
+                var rangeUpper = input.Length - 1;
+                return sorting.Run(input, choice.Algorithm, (step, values) =>
                 {
-                    Chart.Draw(values, step, Playback.CurrentAnimationMs);
-                    Stage.Text = step.Label ?? Stage.Text;
-                    Explanation.Text = step.Message;
-                }), token));
+                    stage = step.Label ?? stage;
+                    if (step.Kind is StepKind.Start or StepKind.Complete)
+                        (rangeLower, rangeUpper) = (0, values.Length - 1);
+                    else if (step.RangeStart >= 0)
+                        (rangeLower, rangeUpper) = (step.RangeStart, step.RangeEnd);
+
+                    var stageText = stage;
+                    var lower = rangeLower;
+                    var upper = rangeUpper;
+                    report(step, () =>
+                    {
+                        var snapshot = (int[])values.Clone();
+                        return animMs =>
+                        {
+                            Chart.Draw(snapshot, step, animMs, lower, upper);
+                            Stage.Text = stageText;
+                            Explanation.Text = step.Message;
+                        };
+                    });
+                }, token);
+            });
         }
         finally
         {
             Inputs.IsEnabled = true;
+        }
+    }
+
+    public void SetCompact(bool compact)
+    {
+        TitleText.FontSize = compact ? 22 : 36;
+        TitleText.LineHeight = compact ? 28 : 44;
+        SubtitleText.FontSize = compact ? 12.5 : 14;
+        SubtitleText.Margin = compact ? new Thickness(0, 3, 0, 10) : new Thickness(0, 7, 0, 20);
+        InputsCard.Padding = compact ? new Thickness(12) : new Thickness(18);
+        InputsCard.Margin = compact ? new Thickness(0, 0, 0, 10) : new Thickness(0, 0, 0, 16);
+        ChartCard.Padding = compact ? new Thickness(12) : new Thickness(18);
+        ChartHost.Height = compact ? 220 : 325;
+        SplitGapColumn.Width = new GridLength(compact ? 10 : 15);
+        PlaybackColumn.Width = new GridLength(compact ? 238 : 292);
+        Playback.SetCompact(compact);
+
+        if (compact)
+        {
+            NumbersCol.Width = new GridLength(1, GridUnitType.Star);
+            InputGap1.Width = new GridLength(10);
+            MethodCol.Width = new GridLength(0);
+            InputGap2.Width = new GridLength(0);
+
+            Grid.SetRow(NumbersGroup, 0);
+            Grid.SetColumn(NumbersGroup, 0);
+            Grid.SetColumnSpan(NumbersGroup, 5);
+
+            Grid.SetRow(MethodGroup, 1);
+            Grid.SetColumn(MethodGroup, 0);
+            MethodGroup.Margin = new Thickness(0, 8, 0, 0);
+
+            Grid.SetRow(ActionsGroup, 1);
+            Grid.SetColumn(ActionsGroup, 4);
+            ActionsGroup.Margin = new Thickness(0, 8, 0, 0);
+        }
+        else
+        {
+            NumbersCol.Width = new GridLength(1.7, GridUnitType.Star);
+            InputGap1.Width = new GridLength(12);
+            MethodCol.Width = new GridLength(1.12, GridUnitType.Star);
+            InputGap2.Width = new GridLength(12);
+
+            Grid.SetRow(NumbersGroup, 0);
+            Grid.SetColumn(NumbersGroup, 0);
+            Grid.SetColumnSpan(NumbersGroup, 1);
+
+            Grid.SetRow(MethodGroup, 0);
+            Grid.SetColumn(MethodGroup, 2);
+            MethodGroup.Margin = new Thickness(0);
+
+            Grid.SetRow(ActionsGroup, 0);
+            Grid.SetColumn(ActionsGroup, 4);
+            ActionsGroup.Margin = new Thickness(0);
         }
     }
 

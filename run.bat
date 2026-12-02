@@ -1,9 +1,15 @@
 @echo off
 setlocal DisableDelayedExpansion
 
+set "proj=%~dp0src\AlgorithmsLab.Desktop\AlgorithmsLab.Desktop.csproj"
 set "app=%~dp0src\AlgorithmsLab.Desktop\bin\Release\net10.0-windows\AlgorithmsLab.Desktop.exe"
-if /i "%~1"=="--build" goto build
-if exist "%app%" goto launch
+set "extra="
+
+if /i "%~1"=="--no-build" (
+    if exist "%app%" goto launch
+)
+if /i "%~1"=="--build" set "extra=--no-incremental"
+if /i "%~1"=="--rebuild" set "extra=--no-incremental"
 
 :build
 where dotnet.exe >nul 2>&1
@@ -13,7 +19,7 @@ if errorlevel 1 (
     exit /b 1
 )
 echo Building Algorithms Lab...
-dotnet build "%~dp0src\AlgorithmsLab.Desktop\AlgorithmsLab.Desktop.csproj" -c Release --nologo -m:1 -p:UseSharedCompilation=false
+dotnet build "%proj%" -c Release --nologo -v:minimal -m:1 -p:UseSharedCompilation=false %extra%
 if errorlevel 1 goto failed
 
 :launch

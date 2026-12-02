@@ -3,28 +3,32 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:AlgorithmsLab.Desktop">
     <StackPanel>
-        <TextBlock Text="Внутренняя сортировка" Style="{StaticResource Title}" />
-        <TextBlock Text="Проследите, как четыре алгоритма упорядочивают числа в массиве."
+        <TextBlock x:Name="TitleText" Text="Внутренняя сортировка" Style="{StaticResource Title}" />
+        <TextBlock x:Name="SubtitleText" Text="Проследите, как четыре алгоритма упорядочивают числа в массиве."
                    Style="{StaticResource MutedText}" Margin="0,7,0,20" />
-        <Border Style="{StaticResource Surface}" Margin="0,0,0,16">
+        <Border x:Name="InputsCard" Style="{StaticResource Surface}" Margin="0,0,0,16">
             <Grid x:Name="Inputs">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.7*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="1.12*" />
-                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition x:Name="NumbersCol" Width="1.7*" />
+                    <ColumnDefinition x:Name="InputGap1" Width="12" />
+                    <ColumnDefinition x:Name="MethodCol" Width="1.12*" />
+                    <ColumnDefinition x:Name="InputGap2" Width="12" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel>
+                <StackPanel x:Name="NumbersGroup" Grid.Row="0" Grid.Column="0">
                     <TextBlock Text="Исходный массив" Style="{StaticResource Label}" />
                     <TextBox x:Name="Numbers" Text="42  18  67  30  85  52  23  74  36  60  14  47" TextChanged="PreviewNumbers"
                              FontFamily="Consolas" AutomationProperties.Name="Исходный массив" />
                 </StackPanel>
-                <StackPanel Grid.Column="2">
+                <StackPanel x:Name="MethodGroup" Grid.Row="0" Grid.Column="2">
                     <TextBlock Text="Алгоритм" Style="{StaticResource Label}" />
                     <ComboBox x:Name="Method" SelectionChanged="SelectMethod" AutomationProperties.Name="Алгоритм сортировки массива" />
                 </StackPanel>
-                <StackPanel Grid.Column="4" VerticalAlignment="Bottom">
+                <StackPanel x:Name="ActionsGroup" Grid.Row="0" Grid.Column="4" VerticalAlignment="Bottom">
                     <TextBlock Text="Элементов" Style="{StaticResource Label}" />
                     <StackPanel Orientation="Horizontal">
                         <TextBox x:Name="Count" Text="12" Width="76" Margin="0,0,7,0" MaxLength="3"
@@ -40,17 +44,17 @@
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="15" />
-                <ColumnDefinition Width="292" />
+                <ColumnDefinition x:Name="SplitGapColumn" Width="15" />
+                <ColumnDefinition x:Name="PlaybackColumn" Width="292" />
             </Grid.ColumnDefinitions>
-            <Border Style="{StaticResource Surface}" VerticalAlignment="Top">
+            <Border x:Name="ChartCard" Style="{StaticResource Surface}" VerticalAlignment="Top">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,17">
                         <TextBlock x:Name="Complexity" DockPanel.Dock="Right" FontFamily="Consolas" FontSize="13"
                                    Foreground="{DynamicResource Accent}" Margin="9,3,0,0" />
                         <TextBlock x:Name="ChartTitle" Style="{StaticResource Heading}" />
                     </DockPanel>
-                    <Grid Margin="0,0,0,10" Height="325">
+                    <Grid x:Name="ChartHost" Margin="0,0,0,10" Height="325">
                         <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="7" />
                         <local:SortChart x:Name="Chart" Margin="7,6"
                                          AutomationProperties.Name="Диаграмма значений массива" />

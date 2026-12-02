@@ -45,12 +45,14 @@ public sealed class WordTapeChart : FrameworkElement
                 ? $"Все слова: {words.Length:N0}"
                 : $"Показаны {windowStart + 1}–{windowStart + windowLength} из {words.Length:N0}";
 
-    internal void Draw(string[] items, SortStep frame, int animationMs = 0)
+    internal void Draw(string[] items, SortStep frame, int animationMs = 0, int? activeLower = null, int? activeUpper = null)
     {
         StopAnimation();
         words = (string[])items.Clone();
         step = frame;
-        if (step.Kind is StepKind.Start or StepKind.Complete)
+        if (activeLower is { } explicitLower && activeUpper is { } explicitUpper)
+            (lower, upper) = (explicitLower, explicitUpper);
+        else if (step.Kind is StepKind.Start or StepKind.Complete)
             (lower, upper) = (0, words.Length - 1);
         else if (step.RangeStart >= 0)
             (lower, upper) = (step.RangeStart, step.RangeEnd);
@@ -149,7 +151,7 @@ public sealed class WordTapeChart : FrameworkElement
             var word = words[index];
             var display = step.CharPosition >= 0 && step.CharPosition >= word.Length ? word + "∅" : word;
             var ft = new FormattedText(display, culture, FlowDirection.LeftToRight, MonoBold, 13, textBrush, dpi);
-            var chipWidth = Math.Clamp(ft.Width + ChipPadX * 2 + (index == step.Pivot && step.Kind != StepKind.Complete ? 14 : 0), 34, MaxChipWidth);
+            var chipWidth = Math.Clamp(Math.Ceiling(ft.Width) + ChipPadX * 2 + 4 + (index == step.Pivot && step.Kind != StepKind.Complete ? 14 : 0), 34, MaxChipWidth);
 
             if (x > PadX && x + chipWidth > maxRight)
             {

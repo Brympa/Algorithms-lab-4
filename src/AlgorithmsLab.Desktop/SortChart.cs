@@ -24,12 +24,14 @@ public sealed class SortChart : FrameworkElement
         Unloaded += (_, _) => StopAnimation();
     }
 
-    internal void Draw(int[] items, SortStep frame, int animationMs = 0)
+    internal void Draw(int[] items, SortStep frame, int animationMs = 0, int? activeLower = null, int? activeUpper = null)
     {
         StopAnimation();
         values = (int[])items.Clone();
         step = frame;
-        if (step.Kind is StepKind.Start or StepKind.Complete)
+        if (activeLower is { } explicitLower && activeUpper is { } explicitUpper)
+            (lower, upper) = (explicitLower, explicitUpper);
+        else if (step.Kind is StepKind.Start or StepKind.Complete)
             (lower, upper) = (0, values.Length - 1);
         else if (step.RangeStart >= 0)
             (lower, upper) = (step.RangeStart, step.RangeEnd);

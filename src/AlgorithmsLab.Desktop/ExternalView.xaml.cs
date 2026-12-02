@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using AlgorithmsLab.Application;
 using AlgorithmsLab.Domain;
 using AlgorithmsLab.Infrastructure;
@@ -10,7 +12,7 @@ namespace AlgorithmsLab.Desktop;
 
 public partial class ExternalView : UserControl
 {
-    private const int MaxVisibleItemsPerTape = 120;
+    private const int MaxVisibleItemsPerTape = 250;
     private readonly ExternalSorting sorting = new(new CsvTableStorage());
     private string? source;
     private string[] header = [];
@@ -62,6 +64,7 @@ public partial class ExternalView : UserControl
 
     private void ReadHeader()
     {
+        Playback.ClearHistory();
         SourcePath.Text = source;
         SourcePath.ToolTip = source;
         header = [];
@@ -84,6 +87,7 @@ public partial class ExternalView : UserControl
 
     private void SelectMethod(object sender, SelectionChangedEventArgs e)
     {
+        Playback?.ClearHistory();
         MethodHint.Text = (MergeMethod)Method.SelectedIndex switch
         {
             MergeMethod.Natural => "Сначала находим уже упорядоченные серии и раскладываем их по 2 лентам, затем сливаем попарно.",
@@ -306,19 +310,24 @@ public partial class ExternalView : UserControl
                             }
                         }
 
-                        Pass.Text = isComplete
+                        var passText = isComplete
                             ? $"Готово · проходов {passNumber}"
                             : passNumber == 0 ? "Разбиение на серии" : $"Проход слияния {passNumber}";
-                        Stage.Text = stageText;
-                        Explanation.Text = messageText;
-                        InputSection.Visibility = Visibility.Visible;
-                        InputSectionTitle.Text = inputTitle;
-                        OutputSectionTitle.Text = outputTitle;
-                        FlowCaption.Text = flowText;
-                        InputTapeList.ItemsSource = inputViews;
-                        OutputTapeList.ItemsSource = outputViews;
-                        EmptyPreview.Visibility = previewSnapshot.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-                        Preview.ItemsSource = previewSnapshot;
+
+                        return _ =>
+                        {
+                            Pass.Text = passText;
+                            Stage.Text = stageText;
+                            Explanation.Text = messageText;
+                            InputSection.Visibility = Visibility.Visible;
+                            InputSectionTitle.Text = inputTitle;
+                            OutputSectionTitle.Text = outputTitle;
+                            FlowCaption.Text = flowText;
+                            InputTapeList.ItemsSource = inputViews;
+                            OutputTapeList.ItemsSource = outputViews;
+                            EmptyPreview.Visibility = previewSnapshot.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                            Preview.ItemsSource = previewSnapshot;
+                        };
                     });
                 }, token);
             }, result =>
@@ -403,6 +412,58 @@ public partial class ExternalView : UserControl
         }
 
         return new(label, items.ToArray());
+    }
+
+    private void ToggleExpandTapes(object sender, RoutedEventArgs e)
+    {
+        var key = ExpandTapesCheck.IsChecked == true ? "ExpandedTapeStripTemplate" : "CompactTapeStripTemplate";
+        var template = (DataTemplate)Resources[key];
+        InputTapeList.ItemTemplate = template;
+        OutputTapeList.ItemTemplate = template;
+    }
+
+    private void TapeScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not ScrollViewer scroll)
+            return;
+
+        if (scroll.ScrollableWidth > 0)
+        {
+            var next = Math.Clamp(scroll.HorizontalOffset - e.Delta * 0.85, 0, scroll.ScrollableWidth);
+            if (Math.Abs(next - scroll.HorizontalOffset) > 0.1)
+            {
+                scroll.ScrollToHorizontalOffset(next);
+                e.Handled = true;
+                return;
+            }
+        }
+
+        // Если прокручивать ленту по горизонтали некуда, передаём событие родительскому ScrollViewer страницы.
+        if (VisualTreeHelper.GetParent(scroll) is UIElement parent)
+        {
+            e.Handled = true;
+            var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+            {
+                RoutedEvent = MouseWheelEvent,
+                Source = sender
+            };
+            parent.RaiseEvent(forwarded);
+        }
+    }
+
+    public void SetCompact(bool compact)
+    {
+        TitleText.FontSize = compact ? 22 : 36;
+        TitleText.LineHeight = compact ? 28 : 44;
+        SubtitleText.FontSize = compact ? 12.5 : 14;
+        SubtitleText.Margin = compact ? new Thickness(0, 3, 0, 10) : new Thickness(0, 7, 0, 20);
+        InputsCard.Padding = compact ? new Thickness(12) : new Thickness(18);
+        InputsCard.Margin = compact ? new Thickness(0, 0, 0, 10) : new Thickness(0, 0, 0, 16);
+        OptionsGrid.Columns = compact ? 2 : 4;
+        VisualCard.Padding = compact ? new Thickness(12) : new Thickness(18);
+        SplitGapColumn.Width = new GridLength(compact ? 10 : 15);
+        PlaybackColumn.Width = new GridLength(compact ? 238 : 292);
+        Playback.SetCompact(compact);
     }
 
     public Task CloseAsync() => Playback.CloseAsync();

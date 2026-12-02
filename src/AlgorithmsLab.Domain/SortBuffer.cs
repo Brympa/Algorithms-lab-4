@@ -11,7 +11,7 @@ public sealed class SortBuffer<T>(
     {
         cancellationToken.ThrowIfCancellationRequested();
         var result = comparer.Compare(values[first], values[second]);
-        observer?.Invoke(new(StepKind.Compare, $"Сравниваем {values[first]} и {values[second]}.",
+        observer?.Invoke(new(StepKind.Compare, $"Сравниваем {values[first]} [#{first + 1}] и {values[second]} [#{second + 1}].",
             first, second, Pivot: PivotIndex), values);
         return result;
     }
@@ -20,15 +20,19 @@ public sealed class SortBuffer<T>(
     {
         cancellationToken.ThrowIfCancellationRequested();
         var result = comparer.Compare(values[index], key);
-        observer?.Invoke(new(StepKind.Compare, $"Сравниваем {values[index]} и {key} ({keyLabel}).",
-            index, Pivot: PivotIndex), values);
+        if (observer is not null)
+        {
+            var keyPos = PivotIndex >= 0 ? $"{keyLabel}, #{PivotIndex + 1}" : keyLabel;
+            observer.Invoke(new(StepKind.Compare, $"Сравниваем {values[index]} [#{index + 1}] и {key} ({keyPos}).",
+                index, Pivot: PivotIndex), values);
+        }
         return result;
     }
 
     public void Swap(int first, int second)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var message = observer is null ? null : $"Меняем местами {values[first]} и {values[second]}.";
+        var message = observer is null ? null : $"Меняем местами {values[first]} [#{first + 1}] и {values[second]} [#{second + 1}].";
         (values[first], values[second]) = (values[second], values[first]);
         if (PivotIndex == first)
             PivotIndex = second;
@@ -41,8 +45,12 @@ public sealed class SortBuffer<T>(
     {
         cancellationToken.ThrowIfCancellationRequested();
         values[index] = value;
-        observer?.Invoke(new(StepKind.Write, $"{reason} {value} → позиция {index + 1}.",
-            index, source, Pivot: PivotIndex), values);
+        if (observer is not null)
+        {
+            var from = source >= 0 ? $" [#{source + 1}]" : "";
+            observer.Invoke(new(StepKind.Write, $"{reason} {value}{from} → позиция #{index + 1}.",
+                index, source, Pivot: PivotIndex), values);
+        }
     }
 
     public void Phase(string message, int start, int end, string label, int focus = -1)

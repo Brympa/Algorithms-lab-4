@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using AlgorithmsLab.Application;
 using AlgorithmsLab.Domain;
 using Microsoft.Win32;
@@ -14,6 +16,7 @@ public partial class WordView : UserControl
     private CancellationTokenSource? measurement;
     private Task? benchmarkTask;
     private bool closed;
+    private bool compactLayout;
     private string[] words = [];
 
     public WordView()
@@ -53,6 +56,7 @@ public partial class WordView : UserControl
         if (WordTape is null)
             return;
 
+        Playback?.ClearHistory();
         UpdatePreview();
         ResetTimings();
     }
@@ -79,6 +83,7 @@ public partial class WordView : UserControl
     {
         if (Method is not null && WordTape is not null)
         {
+            Playback?.ClearHistory();
             DescribeMethod();
             DrawWordTape(words, new(StepKind.Start, ""), animationMs: 0);
             ResetRadixBuckets();
@@ -128,9 +133,20 @@ public partial class WordView : UserControl
                 var buckets = new SortedDictionary<string, List<string>>(BucketKeyComparer.Instance);
                 string? activeBucket = null;
                 var radixFlow = "↓  Корзины-ленты поразрядной сортировки  ↓";
+                var stage = "Исходный порядок";
+                var rangeLower = 0;
+                var rangeUpper = input.Length - 1;
 
                 return sorting.Run(input, method, (step, values) =>
                 {
+                    stage = step.Label ?? stage;
+                    if (step.Kind is StepKind.Start or StepKind.Complete)
+                        (rangeLower, rangeUpper) = (0, values.Length - 1);
+                    else if (step.RangeStart >= 0)
+                        (rangeLower, rangeUpper) = (step.RangeStart, step.RangeEnd);
+                    else if (step.CharPosition >= 0)
+                        (rangeLower, rangeUpper) = (0, values.Length - 1);
+
                     if (method == WordMethod.Radix)
                     {
                         if (step.Kind == StepKind.Phase && step.CharPosition >= 0)
@@ -167,21 +183,38 @@ public partial class WordView : UserControl
                         }
                     }
 
+                    var stageText = stage;
+                    var lower = rangeLower;
+                    var upper = rangeUpper;
                     report(step, () =>
                     {
-                        Stage.Text = step.Label ?? Stage.Text;
-                        Explanation.Text = step.Message;
-                        DrawWordTape(values, step, Playback.CurrentAnimationMs);
+                        var snapshotWords = (string[])values.Clone();
+                        BucketTapeView[]? bucketSnapshot = null;
+                        string? bucketSummary = null;
+                        string? flowText = null;
 
                         if (method == WordMethod.Radix)
                         {
-                            var bucketSnapshot = BuildBucketViews(buckets, activeBucket);
+                            bucketSnapshot = BuildBucketViews(buckets, activeBucket);
                             var totalInBuckets = buckets.Values.Sum(list => list.Count);
-                            RadixFlowCaption.Text = radixFlow;
-                            BucketSummary.Text = buckets.Count == 0 ? "" : $"Корзин: {buckets.Count} · слов: {totalInBuckets:N0}";
-                            BucketList.ItemsSource = bucketSnapshot;
-                            EmptyBuckets.Visibility = bucketSnapshot.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+                            flowText = radixFlow;
+                            bucketSummary = buckets.Count == 0 ? "" : $"Корзин: {buckets.Count} · слов: {totalInBuckets:N0}";
                         }
+
+                        return animMs =>
+                        {
+                            Stage.Text = stageText;
+                            Explanation.Text = step.Message;
+                            DrawWordTape(snapshotWords, step, animMs, lower, upper);
+
+                            if (method == WordMethod.Radix && bucketSnapshot is not null)
+                            {
+                                RadixFlowCaption.Text = flowText;
+                                BucketSummary.Text = bucketSummary;
+                                BucketList.ItemsSource = bucketSnapshot;
+                                EmptyBuckets.Visibility = bucketSnapshot.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
+                            }
+                        };
                     });
                 }, token);
             }, result =>
@@ -267,9 +300,9 @@ public partial class WordView : UserControl
         return false;
     }
 
-    private void DrawWordTape(string[] values, SortStep step, int animationMs)
+    private void DrawWordTape(string[] values, SortStep step, int animationMs, int? activeLower = null, int? activeUpper = null)
     {
-        WordTape.Draw(values, step, animationMs);
+        WordTape.Draw(values, step, animationMs, activeLower, activeUpper);
         WindowCaption.Text = WordTape.WindowSummary;
 
         if (step.Pivot >= 0 && step.Pivot < values.Length && step.Kind != StepKind.Complete)
@@ -280,6 +313,84 @@ public partial class WordView : UserControl
         else
         {
             PivotBadge.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ToggleExpandTape(object sender, RoutedEventArgs e) => UpdateScrollHeights();
+
+    private void UpdateScrollHeights()
+    {
+        var expanded = ExpandTapeCheck.IsChecked == true;
+        var limit = expanded ? double.PositiveInfinity : (compactLayout ? 190 : 260);
+        WordTapeScroll.MaxHeight = limit;
+        BucketScroll.MaxHeight = limit;
+    }
+
+    private void InnerScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (sender is not ScrollViewer scroll)
+            return;
+
+        var atTop = scroll.VerticalOffset <= 0.1 && e.Delta > 0;
+        var atBottom = scroll.VerticalOffset >= scroll.ScrollableHeight - 0.1 && e.Delta < 0;
+        if (scroll.ScrollableHeight <= 0 || atTop || atBottom)
+        {
+            if (VisualTreeHelper.GetParent(scroll) is UIElement parent)
+            {
+                e.Handled = true;
+                var forwarded = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+                {
+                    RoutedEvent = MouseWheelEvent,
+                    Source = sender
+                };
+                parent.RaiseEvent(forwarded);
+            }
+        }
+    }
+
+    public void SetCompact(bool compact)
+    {
+        compactLayout = compact;
+        TitleText.FontSize = compact ? 22 : 36;
+        TitleText.LineHeight = compact ? 28 : 44;
+        SubtitleText.FontSize = compact ? 12.5 : 14;
+        SubtitleText.Margin = compact ? new Thickness(0, 3, 0, 10) : new Thickness(0, 7, 0, 20);
+        InputsCard.Padding = compact ? new Thickness(12) : new Thickness(18);
+        InputsCard.Margin = compact ? new Thickness(0, 0, 0, 10) : new Thickness(0, 0, 0, 16);
+        InputText.Height = compact ? 60 : 85;
+        TapeCard.Padding = compact ? new Thickness(12) : new Thickness(18);
+        FreqCard.Padding = compact ? new Thickness(12) : new Thickness(18);
+        TimingCard.Padding = compact ? new Thickness(12) : new Thickness(18);
+        UpdateScrollHeights();
+        SplitGapColumn.Width = new GridLength(compact ? 10 : 15);
+        PlaybackColumn.Width = new GridLength(compact ? 238 : 292);
+        Playback.SetCompact(compact);
+
+        if (compact)
+        {
+            ControlsGapCol.Width = new GridLength(0);
+            Grid.SetRow(Method, 0);
+            Grid.SetColumn(Method, 0);
+            Grid.SetColumnSpan(Method, 3);
+
+            Grid.SetRow(ActionButtons, 1);
+            Grid.SetColumn(ActionButtons, 0);
+            Grid.SetColumnSpan(ActionButtons, 3);
+            ActionButtons.HorizontalAlignment = HorizontalAlignment.Left;
+            ActionButtons.Margin = new Thickness(0, 8, 0, 0);
+        }
+        else
+        {
+            ControlsGapCol.Width = new GridLength(12);
+            Grid.SetRow(Method, 0);
+            Grid.SetColumn(Method, 0);
+            Grid.SetColumnSpan(Method, 1);
+
+            Grid.SetRow(ActionButtons, 0);
+            Grid.SetColumn(ActionButtons, 2);
+            Grid.SetColumnSpan(ActionButtons, 1);
+            ActionButtons.HorizontalAlignment = HorizontalAlignment.Right;
+            ActionButtons.Margin = new Thickness(0);
         }
     }
 

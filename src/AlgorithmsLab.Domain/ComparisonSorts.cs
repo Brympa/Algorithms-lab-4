@@ -29,7 +29,7 @@ public sealed class InsertSort : IComparisonSort
     {
         for (var next = 1; next < items.Count; next++)
         {
-            items.Phase($"Берём {items[next]} и перемещаем его влево на своё место.",
+            items.Phase($"Берём {items[next]} [#{next + 1}] и перемещаем его влево на своё место.",
                 0, next, $"Вставляем {items[next]}", next);
             var position = next;
             while (position > 0 && items.Compare(position - 1, position) > 0)
@@ -102,7 +102,7 @@ public sealed class QuickSort : IComparisonSort
             var middle = left + (right - left) / 2;
             var pivot = items[middle];
             items.PivotIndex = middle;
-            items.Phase($"Берём {pivot} за опорный элемент (Pivot). Меньшие значения отправляем влево, большие — вправо.",
+            items.Phase($"Берём {pivot} [#{middle + 1}] за опорный элемент (Pivot). Меньшие значения отправляем влево, большие — вправо.",
                 left, right, $"Опора (Pivot) · {pivot}", middle);
 
             // Указатели Хоара сходятся навстречу друг другу.

@@ -3,10 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:AlgorithmsLab.Desktop">
     <StackPanel>
-        <TextBlock Text="Слова в тексте" Style="{StaticResource Title}" />
-        <TextBlock Text="Упорядочьте слова, подсчитайте повторы и сравните скорость двух алгоритмов."
+        <TextBlock x:Name="TitleText" Text="Слова в тексте" Style="{StaticResource Title}" />
+        <TextBlock x:Name="SubtitleText" Text="Упорядочьте слова, подсчитайте повторы и сравните скорость двух алгоритмов."
                    Style="{StaticResource MutedText}" Margin="0,7,0,20" />
-        <Border Style="{StaticResource Surface}" Margin="0,0,0,16">
+        <Border x:Name="InputsCard" Style="{StaticResource Surface}" Margin="0,0,0,16">
             <StackPanel x:Name="Inputs">
                 <DockPanel Margin="0,0,0,7">
                     <TextBlock DockPanel.Dock="Right" Text="Регистр не учитывается"
@@ -16,15 +16,19 @@
                 <TextBox x:Name="InputText" Text="A bird flew over the river. The river was quiet, and the bird flew past a tree."
                          Height="85" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                          TextChanged="TextEdited" AutomationProperties.Name="Исходный текст" />
-                <Grid Margin="0,10,0,0">
+                <Grid x:Name="ControlsGrid" Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" /><ColumnDefinition x:Name="ControlsGapCol" Width="12" /><ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <ComboBox x:Name="Method" SelectionChanged="SelectMethod" AutomationProperties.Name="Алгоритм сортировки слов">
+                    <ComboBox x:Name="Method" Grid.Row="0" Grid.Column="0" SelectionChanged="SelectMethod" AutomationProperties.Name="Алгоритм сортировки слов">
                         <ComboBoxItem>QuickSort · Хоара</ComboBoxItem>
                         <ComboBoxItem>RadixSort · поразрядная</ComboBoxItem>
                     </ComboBox>
-                    <WrapPanel Grid.Column="2" HorizontalAlignment="Right">
+                    <WrapPanel x:Name="ActionButtons" Grid.Row="0" Grid.Column="2" HorizontalAlignment="Right">
                         <Button Content="Открыть TXT" Click="OpenFile" Margin="0,0,6,0" />
                         <Button Content="Пример для замеров" Click="LoadCorpus" Margin="0,0,6,0" />
                         <Button Content="Замерить" Click="Benchmark" Margin="0,0,6,0" />
@@ -35,14 +39,19 @@
         </Border>
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" /><ColumnDefinition Width="15" /><ColumnDefinition Width="292" />
+                <ColumnDefinition Width="*" /><ColumnDefinition x:Name="SplitGapColumn" Width="15" /><ColumnDefinition x:Name="PlaybackColumn" Width="292" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <Border Style="{StaticResource Surface}" Margin="0,0,0,12">
+                <Border x:Name="TapeCard" Style="{StaticResource Surface}" Margin="0,0,0,12">
                     <StackPanel>
                         <DockPanel Margin="0,0,0,10">
-                            <TextBlock x:Name="WindowCaption" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                       Style="{StaticResource MutedText}" FontFamily="Consolas" FontSize="11.5" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="WindowCaption" VerticalAlignment="Center"
+                                           Style="{StaticResource MutedText}" FontFamily="Consolas" FontSize="11.5" Margin="0,0,12,0" />
+                                <CheckBox x:Name="ExpandTapeCheck" Content="Развернуть"
+                                          Checked="ToggleExpandTape" Unchecked="ToggleExpandTape"
+                                          ToolTip="Показать ленту слов и корзины полностью без ограничения по высоте" />
+                            </StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="Лента слов" Style="{StaticResource Heading}" VerticalAlignment="Center" />
                                 <Border x:Name="PivotBadge" Visibility="Collapsed" Background="{DynamicResource PivotPanel}"
@@ -56,7 +65,8 @@
 
                         <Border Background="{DynamicResource Field}" BorderBrush="{DynamicResource Border}"
                                 BorderThickness="1" CornerRadius="7" Padding="4,4">
-                            <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer x:Name="WordTapeScroll" MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                          PreviewMouseWheel="InnerScroll_PreviewMouseWheel">
                                 <local:WordTapeChart x:Name="WordTape" AutomationProperties.Name="Лента слов" />
                             </ScrollViewer>
                         </Border>
@@ -93,7 +103,8 @@
                             </DockPanel>
                             <TextBlock x:Name="EmptyBuckets" Text="Корзины начнут заполняться после запуска поразрядной сортировки."
                                        Style="{StaticResource MutedText}" FontSize="12" Margin="0,0,0,4" />
-                            <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer x:Name="BucketScroll" MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                          PreviewMouseWheel="InnerScroll_PreviewMouseWheel">
                                 <ItemsControl x:Name="BucketList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -181,7 +192,7 @@
                         </Border>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Surface}" Margin="0,0,0,12">
+                <Border x:Name="FreqCard" Style="{StaticResource Surface}" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="Частота слов" Style="{StaticResource Heading}" Margin="0,0,0,8" />
                         <TextBlock x:Name="NoFrequencies" Text="После сортировки программа посчитает одинаковые слова."
@@ -194,7 +205,7 @@
                         </DataGrid>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Surface}">
+                <Border x:Name="TimingCard" Style="{StaticResource Surface}">
                     <StackPanel>
                         <TextBlock Text="Время сортировки, мс" Style="{StaticResource Heading}" Margin="0,0,0,7" />
                         <TextBlock Text="Медиана 7 запусков на одинаковых выборках из исходного текста."

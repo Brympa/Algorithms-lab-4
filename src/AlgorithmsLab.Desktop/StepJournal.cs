@@ -14,7 +14,7 @@ internal sealed class StepJournal : IDisposable
     private readonly object gate = new();
     private long count;
 
-    public void Append(SortStep step)
+    public long Append(SortStep step)
     {
         lock (gate)
         {
@@ -26,26 +26,29 @@ internal sealed class StepJournal : IDisposable
             writer.Write((byte)step.Kind);
             writer.Write(step.Message);
             count++;
+            return count;
         }
     }
 
-    public (int Page, int PageCount, LogLine[] Lines) Read(int requestedPage)
+    public (int Page, int PageCount, LogLine[] Lines) Read(int requestedPage, long? maxCount = null)
     {
         lock (gate)
         {
-            if (offsets.Count == 0)
+            var effectiveCount = maxCount is { } limit ? Math.Min(count, limit) : count;
+            if (effectiveCount <= 0 || offsets.Count == 0)
                 return (0, 0, []);
 
-            var page = Math.Clamp(requestedPage, 0, offsets.Count - 1);
+            var pageCount = (int)((effectiveCount + PageSize - 1) / PageSize);
+            var page = Math.Clamp(requestedPage, 0, pageCount - 1);
             var index = (long)page * PageSize;
-            var length = (int)Math.Min(PageSize, count - index);
+            var length = (int)Math.Min(PageSize, effectiveCount - index);
             var lines = new LogLine[length];
             file.Position = offsets[page];
             using var reader = new BinaryReader(file, Encoding.UTF8, leaveOpen: true);
             for (var i = 0; i < length; i++)
                 lines[i] = new(index + i + 1, (StepKind)reader.ReadByte(), reader.ReadString());
 
-            return (page, offsets.Count, lines);
+            return (page, pageCount, lines);
         }
     }
 
